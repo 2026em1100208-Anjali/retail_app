@@ -10,7 +10,6 @@ import os
 gc.collect()
 # ------------------------------------------------------------
 # BITS Retail | Sales & Profitability Dashboard (2024-2026)
-# Place "Dataset for Power BI.csv" in the same folder as app.py
 # ------------------------------------------------------------
 
 st.set_page_config(
@@ -20,85 +19,285 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Light-mode visual system: clean canvas, restrained blue/teal accents, readable cards.
-st.markdown("""
-<style>
-    .stApp {background: #f5f7fb; color: #17243a;}
-    [data-testid="stHeader"] {background: rgba(245,247,251,.92);}
-    .block-container {padding-top: 1.5rem; padding-bottom: 3rem; max-width: 1480px;}
-    h1 {color:#142b4a; letter-spacing:-.7px; font-weight:750;}
-    h2 {color:#183b63; letter-spacing:-.35px; padding-top:.25rem;}
-    h3 {color:#234b70;}
-    [data-testid="stMetric"] {
-        background:#ffffff; border:1px solid #e2e8f0;
-        border-radius:14px; padding:15px 17px;
-        box-shadow:0 2px 9px rgba(24,49,83,.045);
-    }
-    [data-testid="stMetricLabel"] p {font-size:.82rem;color:#64748b;font-weight:600;}
-    [data-testid="stMetricValue"] {font-size:1.55rem;color:#17365d;font-weight:750;}
-    .section-note {
-        background:#eaf1fa; border-left:4px solid #3974b9;
-        color:#40546d; padding:11px 15px; border-radius:0 9px 9px 0;
-        margin:7px 0 17px 0;
-    }
-    .insight-card {
-        background:#ffffff; border:1px solid #dfe7f0; border-left:4px solid #168a83;
-        border-radius:10px; padding:13px 16px; margin:10px 0 16px 0;
-        color:#24364b; line-height:1.65; box-shadow:0 2px 8px rgba(24,49,83,.035);
-    }
-    .rec-card {
-        background:#ffffff; border:1px solid #dfe7f0; border-radius:13px;
-        padding:16px 18px; min-height:180px; box-shadow:0 3px 12px rgba(24,49,83,.045);
-    }
-    .small-muted {color:#718096;font-size:.82rem;}
-    [data-testid="stSidebar"] {background:#eef3f9;}
-    [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 {color:#183b63;}
-    div[data-testid="stDataFrame"] {border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;}
-    .stButton>button, .stDownloadButton>button {border-radius:8px;font-weight:600;}
-    hr {border-color:#e2e8f0;}
-</style>
-""", unsafe_allow_html=True)
+# ------------------------------------------------------------
+# Theme system: "dark" and "light" palettes, switched from the sidebar.
+# ------------------------------------------------------------
+THEMES = {
+    "dark": dict(
+        plotly="plotly_dark",
+        bg="radial-gradient(1100px 560px at 8% -8%, #14213d 0%, #0b1220 58%)",
+        header="rgba(11,18,32,.85)", text="#dbe4f0", text2="#cbd5e3", muted="#8393ab",
+        h1="#f8fafc", h2="#e8eef8", h3="#cbd8ea", rule="#1d2a42",
+        card="linear-gradient(160deg, #131f35 0%, #0f1829 100%)", card_flat="#101a2d",
+        border="#223250", shadow="rgba(0,0,0,.35)", accent="#22d3b0",
+        kpi_label="#8fa1ba", kpi_value="#f1f5fb", insight_text="#d3deec", insight_b="#ffffff",
+        side="linear-gradient(180deg, #0f1a2e 0%, #0b1220 100%)", side_border="#1d2a42",
+        side_label="#9fb0c8", side_title="#f1f5fb", side_sub="#7f90a9",
+        hero="linear-gradient(120deg, #162a50 0%, #10305a 38%, #0d4a5c 100%)", hero_border="#27406b",
+        hero_h="#ffffff", hero_p="#b4c6e0", pill_bg="rgba(255,255,255,.08)",
+        pill_border="rgba(255,255,255,.14)", pill_text="#d7e4f7",
+        badge="linear-gradient(135deg, #22d3b0, #3b82f6)", badge_text="#06111f",
+        ttl="#eef3fb", kpi_head="#8fa1ba",
+        input_bg="#0f1829", input_border="#263756", input_text="#dbe4f0",
+        tag_bg="#1e3a66", tag_text="#dbeafe",
+        btn_bg="#16243d", btn_text="#dbe4f0", btn_border="#2a3d5f",
+        panel="rgba(15,24,41,.72)", table_head="#16243d", table_row="#101a2d", table_alt="#0f1829",
+        # chart colours
+        blue="#4c8dff", green="#2dd4a7", orange="#fbbf24", red="#f87171",
+        years={2024: "#5f7fb3", 2025: "#6aa8ff", 2026: "#22d3ee"},
+        scale=["#f87171", "#fbbf24", "#2dd4a7"],
+        c_font="#9fb0c8", c_title="#e8eef8", c_tick="#8393ab", c_grid="#1b2842",
+        c_line="#26375a", c_zero="#2f4268", c_hover_bg="#0a101c", c_hover_border="#2a3d5f",
+        c_hover_font="#f1f5fb", c_legend_bg="rgba(16,26,45,.85)", c_legend_border="#223250",
+    ),
+    "light": dict(
+        plotly="plotly_white",
+        bg="linear-gradient(180deg, #f5f8fd 0%, #e9eff8 100%)",
+        header="rgba(245,248,253,.9)", text="#1e2b40", text2="#2a3a52", muted="#6a7b93",
+        h1="#102341", h2="#14284a", h3="#1f3b63", rule="#d9e2ee",
+        card="linear-gradient(160deg, #ffffff 0%, #f6f9fd 100%)", card_flat="#ffffff",
+        border="#dbe4f0", shadow="rgba(30,60,110,.10)", accent="#0f9d7a",
+        kpi_label="#64748b", kpi_value="#14284a", insight_text="#24364b", insight_b="#0f2a4d",
+        side="linear-gradient(180deg, #ffffff 0%, #eef3fa 100%)", side_border="#dbe4f0",
+        side_label="#5b6c85", side_title="#14284a", side_sub="#7a8aa1",
+        hero="linear-gradient(120deg, #2563eb 0%, #1d6fd8 45%, #0ea5a4 100%)", hero_border="#3b82f6",
+        hero_h="#ffffff", hero_p="#e3eeff", pill_bg="rgba(255,255,255,.18)",
+        pill_border="rgba(255,255,255,.30)", pill_text="#ffffff",
+        badge="linear-gradient(135deg, #0f9d7a, #2563eb)", badge_text="#ffffff",
+        ttl="#14284a", kpi_head="#64748b",
+        input_bg="#ffffff", input_border="#cfd9e8", input_text="#1e2b40",
+        tag_bg="#dbe7fb", tag_text="#1e3a8a",
+        btn_bg="#ffffff", btn_text="#1e2b40", btn_border="#cfd9e8",
+        panel="rgba(255,255,255,.85)", table_head="#eaf0f9", table_row="#ffffff", table_alt="#f6f9fd",
+        blue="#2563eb", green="#0f9d7a", orange="#d97706", red="#dc2626",
+        years={2024: "#9db4d9", 2025: "#4f78c4", 2026: "#173a8a"},
+        scale=["#dc2626", "#f3c969", "#0f9d7a"],
+        c_font="#52647a", c_title="#183b63", c_tick="#64748b", c_grid="#edf1f5",
+        c_line="#dce4ed", c_zero="#cbd5e1", c_hover_bg="#17365d", c_hover_border="#17365d",
+        c_hover_font="#ffffff", c_legend_bg="rgba(255,255,255,.85)", c_legend_border="#e7edf4",
+    ),
+}
 
-BLUE = "#1d4ed8"
-GREEN = "#0f9d7a"
-ORANGE = "#d97706"
-RED = "#dc2626"
-YEAR_COLORS = {2024: "#9db4d9", 2025: "#4f78c4", 2026: "#173a8a"}
+CSS_TEMPLATE = """
+<style>
+    .stApp {background: @bg@; color: @text@;}
+    [data-testid="stHeader"] {background: @header@; backdrop-filter: blur(8px);}
+    .block-container {padding-top: 1.5rem; padding-bottom: 3rem; max-width: 1480px;}
+    h1 {color:@h1@; letter-spacing:-.7px; font-weight:750;}
+    h2 {color:@h2@; letter-spacing:-.35px; padding-top:.25rem;}
+    h3 {color:@h3@;}
+    p, li, label, .stMarkdown {color:@text2@;}
+    [data-testid="stCaptionContainer"], .small-muted {color:@muted@;}
+    hr {border-color:@rule@;}
+
+    [data-testid="stMetric"] {
+        background:@card@; border:1px solid @border@; border-top:3px solid @accent@;
+        border-radius:14px; padding:15px 17px; box-shadow:0 4px 18px @shadow@;
+    }
+    [data-testid="stMetricLabel"] p {font-size:.82rem;color:@kpi_label@;font-weight:600;}
+    [data-testid="stMetricValue"] {font-size:1.55rem;color:@kpi_value@;font-weight:750;}
+    [data-testid="stColumn"]:nth-child(2) [data-testid="stMetric"], [data-testid="column"]:nth-child(2) [data-testid="stMetric"] {border-top-color:#4c8dff;}
+    [data-testid="stColumn"]:nth-child(3) [data-testid="stMetric"], [data-testid="column"]:nth-child(3) [data-testid="stMetric"] {border-top-color:#a78bfa;}
+    [data-testid="stColumn"]:nth-child(4) [data-testid="stMetric"], [data-testid="column"]:nth-child(4) [data-testid="stMetric"] {border-top-color:#fbbf24;}
+    [data-testid="stColumn"]:nth-child(5) [data-testid="stMetric"], [data-testid="column"]:nth-child(5) [data-testid="stMetric"] {border-top-color:#f472b6;}
+    [data-testid="stColumn"]:nth-child(6) [data-testid="stMetric"], [data-testid="column"]:nth-child(6) [data-testid="stMetric"] {border-top-color:#f87171;}
+
+    .insight-card {
+        background:@card@; border:1px solid @border@; border-left:4px solid @accent@;
+        border-radius:10px; padding:13px 16px; margin:10px 0 16px 0;
+        color:@insight_text@; line-height:1.65; box-shadow:0 4px 16px @shadow@;
+    }
+    .insight-card b {color:@insight_b@;}
+
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border-color:@border@ !important; background:@panel@; border-radius:14px;
+    }
+
+    [data-testid="stSidebar"] {background:@side@; border-right:1px solid @side_border@;}
+    [data-testid="stSidebar"] label p {color:@side_label@; font-size:.78rem; font-weight:650;
+        text-transform:uppercase; letter-spacing:.6px;}
+    .side-title {font-size:1.15rem; font-weight:750; color:@side_title@; letter-spacing:-.2px;}
+    .side-sub {font-size:.8rem; color:@side_sub@; margin:-2px 0 10px 0;}
+
+    div[data-baseweb="select"] > div {background:@input_bg@; border-radius:9px; border-color:@input_border@; min-height:40px; color:@input_text@;}
+    div[data-baseweb="select"] span[data-baseweb="tag"] {background:@tag_bg@; color:@tag_text@;}
+    div[data-baseweb="select"] input, div[data-baseweb="select"] div {color:@input_text@;}
+    [data-testid="stDateInput"] input {background:@input_bg@; color:@input_text@;}
+    [data-testid="stDateInput"] div[data-baseweb="input"] {background:@input_bg@; border-color:@input_border@; border-radius:9px;}
+
+    .stButton>button, .stDownloadButton>button {
+        border-radius:8px; font-weight:600; background:@btn_bg@; color:@btn_text@; border:1px solid @btn_border@;
+    }
+    .stButton>button:hover, .stDownloadButton>button:hover {
+        border-color:@accent@; color:@accent@; background:@btn_bg@;
+    }
+
+    .hero {
+        background:@hero@; border:1px solid @hero_border@; border-radius:18px; padding:26px 20px;
+        margin-top:50px; margin-bottom:18px; box-shadow:0 10px 34px @shadow@; position:relative; overflow:hidden;
+    }
+    .hero::after {
+        content:""; position:absolute; right:-70px; top:-90px; width:300px; height:300px;
+        background: radial-gradient(circle, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 70%);
+    }
+    .hero h1 {margin:0; font-size:2rem; color:@hero_h@; padding:0;}
+    .hero p {margin:6px 0 6px 0; color:@hero_p@; font-size:.98rem;}
+    .pill {display:inline-block; padding:4px 12px; margin:0 8px 0 0; border-radius:999px;
+        background:@pill_bg@; border:1px solid @pill_border@; color:@pill_text@; font-size:.76rem; font-weight:600;}
+
+    .sec {display:flex; align-items:center; gap:14px; margin:6px 0 4px 0;}
+    .sec .badge {background:@badge@; color:@badge_text@; font-weight:800; font-size:.85rem;
+        padding:7px 12px; border-radius:10px; box-shadow:0 4px 14px @shadow@;}
+    .sec .ttl {font-size:1.45rem; font-weight:720; color:@ttl@; letter-spacing:-.3px;}
+    .kpi-head {font-size:.9rem; font-weight:700; color:@kpi_head@; text-transform:uppercase;
+        letter-spacing:1px; margin:4px 0 8px 2px;}
+
+    [data-testid="stPlotlyChart"] {
+        border:1px solid @border@; border-radius:14px; overflow:hidden; box-shadow:0 6px 22px @shadow@;
+    }
+
+    .tbl-wrap {border:1px solid @border@; border-radius:10px; overflow:auto; box-shadow:0 4px 16px @shadow@;}
+    .tbl-wrap table {width:100%; border-collapse:collapse; font-size:.9rem;}
+    .tbl-wrap th {background:@table_head@; color:@kpi_label@; text-align:left; padding:9px 14px;
+        font-size:.76rem; text-transform:uppercase; letter-spacing:.5px;}
+    .tbl-wrap td {padding:9px 14px; color:@text2@; background:@table_row@; border-top:1px solid @border@;}
+    .tbl-wrap tr:nth-child(even) td {background:@table_alt@;}
+
+    div[data-testid="stDataFrame"] {border:1px solid @border@; border-radius:10px; overflow:hidden;}
+    [data-testid="stExpander"] {border:1px solid @border@; border-radius:10px; background:@panel@;}
+    [data-testid="stExpander"] summary {color:@text@;}
+    /* native pop-ups: dropdown menus, calendar, app menu */
+    [data-baseweb="popover"], [data-baseweb="popover"] > div,
+    [data-baseweb="menu"], ul[role="listbox"], [data-baseweb="calendar"] {
+        background-color:@input_bg@ !important; color:@input_text@ !important;
+        border-color:@input_border@ !important;
+    }
+    [data-baseweb="popover"] li, [data-baseweb="menu"] li, li[role="option"],
+    [data-baseweb="popover"] [role="option"] {
+        background-color:@input_bg@ !important; color:@input_text@ !important;
+    }
+    li[role="option"]:hover, [data-baseweb="menu"] li:hover,
+    li[role="option"][aria-selected="true"] {
+        background-color:@tag_bg@ !important; color:@tag_text@ !important;
+    }
+    [data-baseweb="calendar"] *, [data-baseweb="datepicker"] * {
+        background-color:transparent; color:@input_text@; border-color:@input_border@;
+    }
+    [data-baseweb="calendar"] [aria-selected="true"],
+    [data-baseweb="calendar"] [aria-selected="true"] * {
+        background-color:@accent@ !important; color:@badge_text@ !important;
+    }
+    [data-baseweb="calendar"] [role="gridcell"] > div:hover {background-color:@tag_bg@;}
+    [data-baseweb="calendar"] svg {fill:@input_text@;}
+    [data-baseweb="popover"] svg {fill:@input_text@;}
+
+    /* expander + misc native blocks */
+    [data-testid="stExpander"] details, [data-testid="stExpander"] summary,
+    [data-testid="stExpanderDetails"] {background:transparent !important; color:@text@;}
+    [data-testid="stExpander"] summary:hover {color:@accent@;}
+    [data-testid="stAlert"] {color:@text@;}
+</style>
+"""
+
+def build_css(theme):
+    css = CSS_TEMPLATE
+    for key, value in theme.items():
+        if isinstance(value, str):
+            css = css.replace(f"@{key}@", value)
+    return css
+
+# Active theme (set from the sidebar toggle; defaults to dark)
+T = THEMES["dark"]
+BLUE, GREEN, ORANGE, RED = T["blue"], T["green"], T["orange"], T["red"]
+YEAR_COLORS = T["years"]
+
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 DISCOUNT_BANDS = ["0%", "1-5%", "6-10%", "11-15%", "16-20%", ">20%"]
 
-PLOT_FONT = dict(family="Inter, Segoe UI, Arial, sans-serif", size=12, color="#52647a")
+def apply_theme(name):
+    """Switch the active palette and inject its CSS."""
+    global T, BLUE, GREEN, ORANGE, RED, YEAR_COLORS
+    T = THEMES[name]
+    BLUE, GREEN, ORANGE, RED = T["blue"], T["green"], T["orange"], T["red"]
+    YEAR_COLORS = T["years"]
+    st.markdown(build_css(T), unsafe_allow_html=True)
 
 def polish_chart(fig):
-    """Apply consistent light-mode chart styling and legible axis labels."""
+    """Apply consistent themed chart styling and legible axis labels."""
     fig.update_layout(
-        template="plotly_white",
-        font=PLOT_FONT,
-        paper_bgcolor="#ffffff",
-        plot_bgcolor="#ffffff",
-        title=dict(x=0.015, xanchor="left", font=dict(size=16, color="#183b63")),
+        template=T["plotly"],
+        font=dict(family="Inter, Segoe UI, Arial, sans-serif", size=12, color=T["c_font"]),
+        paper_bgcolor=T["card_flat"],
+        plot_bgcolor=T["card_flat"],
+        title=dict(x=0.015, xanchor="left", font=dict(size=16, color=T["c_title"])),
         margin=dict(l=18, r=22, t=58, b=48),
-        hoverlabel=dict(bgcolor="#17365d", font=dict(color="#ffffff", size=12)),
+        hoverlabel=dict(bgcolor=T["c_hover_bg"], bordercolor=T["c_hover_border"],
+                        font=dict(color=T["c_hover_font"], size=12)),
         legend=dict(
-            bgcolor="rgba(255,255,255,.82)", bordercolor="#e7edf4",
-            borderwidth=0, font=dict(size=11, color="#52647a")
+            bgcolor=T["c_legend_bg"], bordercolor=T["c_legend_border"],
+            borderwidth=0, font=dict(size=11, color=T["c_font"])
         ),
     )
     for axis in ("xaxis", "yaxis", "yaxis2"):
         current = getattr(fig.layout, axis, None)
         if current is not None:
             current.update(
-                title_font=dict(size=12, color="#40566f"),
-                tickfont=dict(size=11, color="#64748b"),
-                showline=True, linecolor="#dce4ed", linewidth=1,
-                gridcolor="#edf1f5", zerolinecolor="#cbd5e1",
+                title_font=dict(size=12, color=T["c_font"]),
+                tickfont=dict(size=11, color=T["c_tick"]),
+                showline=True, linecolor=T["c_line"], linewidth=1,
+                gridcolor=T["c_grid"], zerolinecolor=T["c_zero"],
                 automargin=True,
             )
     return fig
 
+def html_table(frame):
+    """Render a small table as themed HTML so it follows the light/dark switch."""
+    html = frame.to_html(index=False, border=0, escape=True)
+    st.markdown(f'<div class="tbl-wrap">{html}</div>', unsafe_allow_html=True)
+
+def year_tables(frame, dim, dim_label):
+    """Two side-by-side tables: net sales by year, and profit margin (profit / net sales) by year."""
+    sales = frame.pivot_table(index=dim, columns="Year", values="Net_Sales", aggfunc="sum", fill_value=0)
+    profit = frame.pivot_table(index=dim, columns="Year", values="Profit", aggfunc="sum", fill_value=0)
+    order = sales.sum(axis=1).sort_values(ascending=False).index
+    sales, profit = sales.loc[order], profit.reindex(order).fillna(0)
+
+    def margin_of(profit_part, sales_part):
+        return profit_part.div(sales_part.replace(0, np.nan))
+
+    sales_tbl = sales.copy()
+    sales_tbl["Total"] = sales_tbl.sum(axis=1)
+    sales_tbl.loc["Total"] = sales_tbl.sum(axis=0)
+    sales_tbl = sales_tbl.apply(lambda col: col.map(money))
+
+    profit_full = profit.copy()
+    profit_full["All years"] = profit_full.sum(axis=1)
+    profit_full.loc["Total"] = profit_full.sum(axis=0)
+    sales_full = sales.copy()
+    sales_full["All years"] = sales_full.sum(axis=1)
+    sales_full.loc["Total"] = sales_full.sum(axis=0)
+    margin_tbl = margin_of(profit_full, sales_full)
+    margin_tbl = margin_tbl.apply(lambda col: col.map(lambda x: pct(x)))
+
+    for tbl in (sales_tbl, margin_tbl):
+        tbl.columns = [str(c) for c in tbl.columns]
+        tbl.index.name = dim_label
+    t1, t2 = st.columns(2)
+    with t1:
+        st.markdown(f'<div class="kpi-head">Net sales by {dim_label.lower()} and year (₹)</div>', unsafe_allow_html=True)
+        html_table(sales_tbl.reset_index())
+    with t2:
+        st.markdown(f'<div class="kpi-head">Profit margin by {dim_label.lower()} and year (%)</div>', unsafe_allow_html=True)
+        html_table(margin_tbl.reset_index())
+
 def insight_box(html):
     st.markdown(f'<div class="insight-card">{html}</div>', unsafe_allow_html=True)
+
+
+def section_header(tag, title):
+    st.markdown(f'<div class="sec"><span class="badge">{tag}</span>'
+                f'<span class="ttl">{title}</span></div>', unsafe_allow_html=True)
 
 
 def money(value):
@@ -114,12 +313,16 @@ def money(value):
 def pct(value, digits=1):
     return f"{value * 100:.{digits}f}%" if pd.notna(value) else "—"
 
-FILTER_KEYS = ["filter_years", "filter_regions", "filter_categories",
-               "filter_segments", "filter_date_range"]
-
 def reset_filters():
-    for key in FILTER_KEYS:
-        st.session_state.pop(key, None)
+    """Reset every filter widget by writing its default back into session state."""
+    base = load_data()
+    st.session_state["filter_years"] = []
+    st.session_state["filter_regions"] = []
+    st.session_state["filter_categories"] = []
+    st.session_state["filter_segments"] = []
+    st.session_state["filter_date_range"] = (
+        base["Order_Date"].min().date(), base["Order_Date"].max().date()
+    )
 
 @st.cache_data
 def load_data():
@@ -171,7 +374,6 @@ def load_data():
         }
         data["Category_Clean"] = data["Category"].replace(category_map)
 
-    # Calculations follow the definitions in the supplied HTML dashboard:
     # Net Sales = (Quantity x Unit Price) - Discount
     # Profit = Net Sales - COGS - Shipping Cost
     data["Gross_Sales"] = data["Quantity"] * data["Unit_Price"]
@@ -204,43 +406,52 @@ def load_data():
     data.attrs["source_quality"] = source_quality
     return data
 
-st.title("BITS Retail | Sales & Profitability")
-st.caption("2024-2026  ·  Retail performance overview  ·  Financial values in INR (₹)  ·  Insights respond to every filter")
+st.markdown("""
+<div class="hero">
+  <h1>BITS Retail &nbsp;|&nbsp; Sales &amp; Profitability</h1>
+  <p>Retail performance overview, 2024–2026. Insights and charts respond to every filter.</p>
+</div>
+""", unsafe_allow_html=True)
+#   <span class="pill">📅 2024 – 2026</span><span class="pill">₹ Values in INR</span><span class="pill">⚡ Live insights</span>
+
+try:
+    df = load_data()
+except Exception as exc:
+    st.error(str(exc))
+    st.stop()
+
+years = sorted(df["Year"].dropna().unique().tolist())
+regions = sorted(df["Region"].dropna().unique().tolist())
+categories = sorted(df["Category_Clean"].dropna().unique().tolist())
+segments = sorted(df["Customer_Segment"].dropna().unique().tolist())
+min_date, max_date = df["Order_Date"].min().date(), df["Order_Date"].max().date()
+
+# ----------------------------- Filters (left sidebar) -----------------------------
+if "filter_date_range" not in st.session_state:
+    st.session_state["filter_date_range"] = (min_date, max_date)
 
 with st.sidebar:
-    st.header("Dashboard filters")
-    # uploaded = st.file_uploader("Upload / replace dataset (CSV)", type=["csv"])
-    try:
-        df = load_data()
-    except Exception as exc:
-        st.error(str(exc))
-        st.stop()
-
-    if df is None:
-        st.warning("Place 'Dataset for Power BI.csv' beside app.py, or upload it here.")
-        st.stop()
-
-    years = sorted(df["Year"].dropna().unique().tolist())
-    regions = sorted(df["Region"].dropna().unique().tolist())
-    categories = sorted(df["Category_Clean"].dropna().unique().tolist())
-    segments = sorted(df["Customer_Segment"].dropna().unique().tolist())
-
-    selected_years = st.multiselect("Year", years, default=years, key="filter_years")
-    selected_regions = st.multiselect("Region", regions, default=regions, key="filter_regions")
-    selected_categories = st.multiselect(
-        "Category", categories, default=categories, key="filter_categories"
-    )
-    selected_segments = st.multiselect(
-        "Customer segment", segments, default=segments, key="filter_segments"
-    )
-
-    min_date, max_date = df["Order_Date"].min().date(), df["Order_Date"].max().date()
+    light_mode = st.toggle("☀️ Light theme", key="light_mode")
+    apply_theme("light" if light_mode else "dark")
+    st.markdown('<div class="side-title">🎛️ Filters</div>'
+                '<div class="side-sub">Leave a dropdown empty to include everything.</div>',
+                unsafe_allow_html=True)
+    selected_years = st.multiselect("Year", years, key="filter_years", placeholder="All years")
+    selected_regions = st.multiselect("Region", regions, key="filter_regions", placeholder="All regions")
+    selected_categories = st.multiselect("Category", categories, key="filter_categories", placeholder="All categories")
+    selected_segments = st.multiselect("Customer segment", segments, key="filter_segments", placeholder="All segments")
     date_range = st.date_input(
-        "Order date range", value=(min_date, max_date),
+        "Order date range",
         min_value=min_date, max_value=max_date, key="filter_date_range"
     )
-    st.divider()
-    st.button("Reset filters", use_container_width=True, on_click=reset_filters)
+    # st.divider()
+    st.button("↺  Reset filters", use_container_width=True, on_click=reset_filters)
+
+# An empty multiselect means "no restriction" (all values)
+selected_years = selected_years or years
+selected_regions = selected_regions or regions
+selected_categories = selected_categories or categories
+selected_segments = selected_segments or segments
 
 if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
     start_date, end_date = date_range
@@ -290,7 +501,7 @@ loss_orders = int((filtered["Profit"] < 0).sum())
 margin = total_profit / total_sales if total_sales else 0
 avg_discount = total_discount / gross_sales if gross_sales else 0
 
-st.subheader("Performance at a glance")
+st.markdown('<div class="kpi-head">Performance at a glance</div>', unsafe_allow_html=True)
 kpis = st.columns(6)
 kpi_values = [
     ("Net sales", money(total_sales)),
@@ -308,42 +519,11 @@ st.caption(f"Showing {len(filtered):,} rows from {filtered['Order_Date'].min():%
 
 # ----------------------------- Q1 -----------------------------
 st.divider()
-st.header("Q1  |  How have sales changed from 2024 to 2026?")
-st.markdown('<div class="section-note">Explore monthly sales patterns, annual performance and seasonality.</div>',
-            unsafe_allow_html=True)
+# section_header("Q1", "How have sales changed from 2024 to 2026?")
+section_header("Q1", "Sales Trend & Insights")
 
-c1, c2 = st.columns(2)
-with c1:
-    monthly = (filtered.groupby(["Year", "Month_Num"], as_index=False)
-               .agg(Net_Sales=("Net_Sales", "sum")))
-    monthly["Month"] = monthly["Month_Num"].map(lambda x: MONTHS[int(x)-1])
-    monthly["Year"] = monthly["Year"].astype(str)
-    fig = px.line(monthly, x="Month", y="Net_Sales", color="Year",
-                  markers=True, category_orders={"Month": MONTHS},
-                  color_discrete_map={str(k): v for k, v in YEAR_COLORS.items()},
-                  title="Monthly net sales by year (₹)")
-    fig.update_layout(legend_title_text="", yaxis_title="Net sales (INR ₹)", xaxis_title="Order month")
-    st.plotly_chart(polish_chart(fig), use_container_width=True)
-
-with c2:
-    annual = aggregate(filtered, "Year").sort_values("Year")
-    fig = go.Figure()
-    fig.add_bar(x=annual["Year"].astype(str), y=annual["Net_Sales"], name="Net sales",
-                marker_color=BLUE)
-    fig.add_bar(x=annual["Year"].astype(str), y=annual["Profit"], name="Profit",
-                marker_color=GREEN)
-    fig.add_trace(go.Scatter(x=annual["Year"].astype(str),
-                             y=annual["Profit_Margin"] * 100,
-                             name="Profit margin (%)", mode="lines+markers",
-                             yaxis="y2", line=dict(color=ORANGE, width=3)))
-    fig.update_layout(title="Annual sales, profit and profit margin",
-                      barmode="group", xaxis_title="Order year", yaxis_title="Amount (INR ₹)",
-                      yaxis2=dict(title="Margin (%)", overlaying="y", side="right"),
-                      legend_title_text="")
-    st.plotly_chart(polish_chart(fig), use_container_width=True)
-
+# --- compute first, so the insight can sit above the charts ---
 annual = aggregate(filtered, "Year").sort_values("Year")
-quarter = aggregate(filtered, "Quarter")
 month_rank = filtered.groupby("Month")["Net_Sales"].sum().reindex(MONTHS).dropna()
 if len(annual) > 1 and int(annual.iloc[-1]["Year"]) - int(annual.iloc[-2]["Year"]) == 1:
     previous_sales = annual.iloc[-2]["Net_Sales"]
@@ -351,31 +531,119 @@ if len(annual) > 1 and int(annual.iloc[-1]["Year"]) - int(annual.iloc[-2]["Year"
         annual.iloc[-1]["Net_Sales"] / previous_sales - 1
         if previous_sales else np.nan
     )
-    growth_text = f"Latest year-on-year sales change: **{pct(latest_growth)}**."
+    growth_text = f"<p>Latest year-on-year sales change: <b>{pct(latest_growth)}</b>.</p>"
 elif len(annual) > 1:
     growth_text = "Year-on-year growth is unavailable because the selected years are not consecutive."
 else:
     growth_text = "Select at least two consecutive years to calculate year-on-year growth."
 q4_share = filtered.loc[filtered["Quarter"] == "Q4", "Net_Sales"].sum() / total_sales if total_sales else 0
 peak_month = month_rank.idxmax() if not month_rank.empty else "—"
-quarter_sales = filtered.groupby("Quarter")["Net_Sales"].sum().reindex(["Q1","Q2","Q3","Q4"]).dropna()
+quarter_sales = filtered.groupby("Quarter")["Net_Sales"].sum().reindex(["Q1", "Q2", "Q3", "Q4"]).dropna()
 best_quarter = quarter_sales.idxmax() if not quarter_sales.empty else "—"
 weak_quarter = quarter_sales.idxmin() if not quarter_sales.empty else "—"
 quarter_share = quarter_sales / total_sales if total_sales else quarter_sales * 0
+
 insight_box(
     f"<b>Live sales story</b><br>{growth_text} "
     f"<b>{best_quarter}</b> is the strongest quarter ({pct(quarter_share.get(best_quarter, 0), 0)} of sales), "
     f"while <b>{weak_quarter}</b> is the weakest. Q4 contributes <b>{pct(q4_share, 0)}</b> of selected sales. "
     f"The strongest month by sales is <b>{peak_month}</b>. "
-    f"These insights recalculate whenever the sidebar filters change."
+    f"These insights recalculate whenever the filters change."
 )
+
+def change_vs(frame, period_col, value_col, lag):
+    """% change of value_col versus the same frame `lag` periods earlier.
+    Returns NaN where the earlier period is missing from the selection."""
+    lookup = frame.set_index(period_col)[value_col]
+    prev = frame[period_col].map(lambda p: lookup.get(p - lag, np.nan))
+    change = (frame[value_col] - prev) / prev.abs()
+    return change.replace([np.inf, -np.inf], np.nan)
+
+def fmt_change(series):
+    return series.map(lambda x: "—" if pd.isna(x) else f"{x * 100:+.1f}%")
+
+c1, c2 = st.columns(2)
+with c1:
+    monthly = (filtered.groupby(["Year", "Month_Num"], as_index=False)
+               .agg(Net_Sales=("Net_Sales", "sum")))
+    monthly["Period"] = monthly["Year"] * 12 + monthly["Month_Num"]
+    monthly["MoM"] = fmt_change(change_vs(monthly, "Period", "Net_Sales", 1))
+    monthly["YoY"] = fmt_change(change_vs(monthly, "Period", "Net_Sales", 12))
+    monthly["Month"] = monthly["Month_Num"].map(lambda x: MONTHS[int(x)-1])
+    monthly["Year"] = monthly["Year"].astype(str)
+    fig = px.line(monthly, x="Month", y="Net_Sales", color="Year",
+                  markers=True, category_orders={"Month": MONTHS},
+                  color_discrete_map={str(k): v for k, v in YEAR_COLORS.items()},
+                  custom_data=["MoM", "YoY"],
+                  title="Monthly net sales by year (₹)")
+    fig.update_traces(hovertemplate=(
+        "<b>%{x}</b><br>Net sales: ₹%{y:,.0f}<br>"
+        "MoM: %{customdata[0]}<br>YoY: %{customdata[1]}<extra>%{fullData.name}</extra>"))
+    fig.update_layout(legend_title_text="", yaxis_title="Net sales (INR ₹)", xaxis_title="Order month")
+    st.plotly_chart(polish_chart(fig), use_container_width=True)
+
+with c2:
+    quarterly = (filtered.groupby(["Year", "Quarter"], as_index=False)
+                 .agg(Net_Sales=("Net_Sales", "sum")))
+    quarterly["Period"] = quarterly["Year"] * 4 + quarterly["Quarter"].str[1].astype(int)
+    quarterly["QoQ"] = fmt_change(change_vs(quarterly, "Period", "Net_Sales", 1))
+    quarterly["YoY"] = fmt_change(change_vs(quarterly, "Period", "Net_Sales", 4))
+    quarterly["Year"] = quarterly["Year"].astype(str)
+    fig = px.line(quarterly, x="Quarter", y="Net_Sales", color="Year",
+                  markers=True, category_orders={"Quarter": ["Q1", "Q2", "Q3", "Q4"]},
+                  color_discrete_map={str(k): v for k, v in YEAR_COLORS.items()},
+                  custom_data=["QoQ", "YoY"],
+                  title="Quarterly net sales trend by year (₹)")
+    fig.update_traces(hovertemplate=(
+        "<b>%{x}</b><br>Net sales: ₹%{y:,.0f}<br>"
+        "QoQ: %{customdata[0]}<br>YoY: %{customdata[1]}<extra>%{fullData.name}</extra>"))
+    fig.update_layout(legend_title_text="", yaxis_title="Net sales (INR ₹)", xaxis_title="Order quarter")
+    st.plotly_chart(polish_chart(fig), use_container_width=True)
+
+annual_chart = annual.copy()
+annual_chart["Sales_YoY"] = fmt_change(change_vs(annual_chart, "Year", "Net_Sales", 1))
+annual_chart["Profit_YoY"] = fmt_change(change_vs(annual_chart, "Year", "Profit", 1))
+fig = go.Figure()
+fig.add_bar(x=annual_chart["Year"].astype(str), y=annual_chart["Net_Sales"], name="Net sales",
+            marker_color=BLUE, customdata=annual_chart["Sales_YoY"],
+            hovertemplate="<b>%{x}</b><br>Net sales: ₹%{y:,.0f}<br>YoY: %{customdata}<extra></extra>")
+fig.add_bar(x=annual_chart["Year"].astype(str), y=annual_chart["Profit"], name="Profit",
+            marker_color=GREEN, customdata=annual_chart["Profit_YoY"],
+            hovertemplate="<b>%{x}</b><br>Profit: ₹%{y:,.0f}<br>YoY: %{customdata}<extra></extra>")
+fig.add_trace(go.Scatter(x=annual_chart["Year"].astype(str),
+                         y=annual_chart["Profit_Margin"] * 100,
+                         name="Profit margin (%)", mode="lines+markers",
+                         yaxis="y2", line=dict(color=ORANGE, width=3),
+                         hovertemplate="<b>%{x}</b><br>Profit margin: %{y:.1f}%<extra></extra>"))
+fig.update_layout(title="Annual sales, profit and profit margin",
+                  barmode="group", xaxis_title="Order year", yaxis_title="Amount (INR ₹)",
+                  yaxis2=dict(title="Margin (%)", overlaying="y", side="right"),
+                  legend_title_text="")
+st.plotly_chart(polish_chart(fig), use_container_width=True)
 
 # ----------------------------- Q2 -----------------------------
 st.divider()
-st.header("Q2  |  Which regions lead and lag?")
-st.markdown('<div class="section-note">Compare regional scale with profitability. Higher sales do not automatically mean a higher profit margin.</div>',
-            unsafe_allow_html=True)
+# section_header("Q2", "Which regions lead and lag?")
+section_header("Q2", "Regional Performance")
+
 region = aggregate(filtered, "Region").sort_values("Net_Sales", ascending=False)
+if len(region):
+    best_sales = region.iloc[0]
+    low_sales = region.iloc[-1]
+    best_margin = region.loc[region["Profit_Margin"].idxmax()]
+    low_margin = region.loc[region["Profit_Margin"].idxmin()]
+    best_profit = region.loc[region["Profit"].idxmax()]
+    high_discount = region.loc[region["Avg_Discount"].idxmax()]
+    insight_box(
+        f"<b>Live regional comparison</b><br>Sales leader: <b>{best_sales['Region']} ({money(best_sales['Net_Sales'])})</b>; "
+        f"lowest sales: <b>{low_sales['Region']} ({money(low_sales['Net_Sales'])})</b>. "
+        f"Profit leader: <b>{best_profit['Region']} ({money(best_profit['Profit'])})</b>. "
+        f"Best margin: <b>{best_margin['Region']} ({pct(best_margin['Profit_Margin'])})</b>; "
+        f"weakest margin: <b>{low_margin['Region']} ({pct(low_margin['Profit_Margin'])})</b>. "
+        f"Highest average discount: <b>{high_discount['Region']} ({pct(high_discount['Avg_Discount'])})</b>. "
+        f"Compare the leaders to see whether sales scale is translating into profit."
+    )
+
 c1, c2 = st.columns(2)
 with c1:
     fig = go.Figure()
@@ -396,31 +664,35 @@ with c2:
                       legend_title_text="")
     st.plotly_chart(polish_chart(fig), use_container_width=True)
 
-if len(region):
-    best_sales = region.iloc[0]
-    low_sales = region.iloc[-1]
-    best_margin = region.loc[region["Profit_Margin"].idxmax()]
-    low_margin = region.loc[region["Profit_Margin"].idxmin()]
-    best_profit = region.loc[region["Profit"].idxmax()]
-    high_discount = region.loc[region["Avg_Discount"].idxmax()]
-    insight_box(
-        f"<b>Live regional comparison</b><br>Sales leader: <b>{best_sales['Region']} ({money(best_sales['Net_Sales'])})</b>; "
-        f"lowest sales: <b>{low_sales['Region']} ({money(low_sales['Net_Sales'])})</b>. "
-        f"Profit leader: <b>{best_profit['Region']} ({money(best_profit['Profit'])})</b>. "
-        f"Best margin: <b>{best_margin['Region']} ({pct(best_margin['Profit_Margin'])})</b>; "
-        f"weakest margin: <b>{low_margin['Region']} ({pct(low_margin['Profit_Margin'])})</b>. "
-        f"Highest average discount: <b>{high_discount['Region']} ({pct(high_discount['Avg_Discount'])})</b>. "
-        f"Compare the leaders to see whether sales scale is translating into profit."
-    )
+year_tables(filtered, "Region", "Region")
 
 # ----------------------------- Q3 -----------------------------
 st.divider()
-st.header("Q3  |  Which categories and subcategories contribute most?")
-st.markdown('<div class="section-note">Identify the categories, product groups and customer segments driving sales and profit.</div>',
-            unsafe_allow_html=True)
+# section_header("Q3", "Which categories and subcategories contribute most?")
+section_header("Q3", "Product Category & Customer Mix")
+
 category = aggregate(filtered, "Category_Clean").sort_values("Net_Sales", ascending=False)
 subcategory = aggregate(filtered, ["Category_Clean", "Subcategory"]).sort_values("Net_Sales")
 segment = aggregate(filtered, "Customer_Segment").sort_values("Net_Sales", ascending=False)
+
+if not category.empty and not subcategory.empty:
+    top_cat = category.iloc[0]
+    top_sub = subcategory.iloc[-1]
+    low_sub = subcategory.iloc[0]
+    top_segment = segment.iloc[0]
+    low_segment_margin = segment.loc[segment["Profit_Margin"].idxmin()]
+    best_sub_margin = subcategory.loc[subcategory["Profit_Margin"].idxmax()]
+    insight_box(
+        f"<b>Live product and customer mix</b><br>Top category: <b>{top_cat['Category_Clean']}</b> "
+        f"({pct(top_cat['Net_Sales'] / total_sales, 0)} of selected sales). "
+        f"Top subcategory: <b>{top_sub['Category_Clean']} - {top_sub['Subcategory']}</b>; "
+        f"lowest by sales: <b>{low_sub['Category_Clean']} - {low_sub['Subcategory']}</b>. "
+        f"Best subcategory margin: <b>{best_sub_margin['Category_Clean']} - {best_sub_margin['Subcategory']} "
+        f"({pct(best_sub_margin['Profit_Margin'])})</b>. "
+        f"Largest customer segment by sales: <b>{top_segment['Customer_Segment']}</b>; "
+        f"lowest segment margin: <b>{low_segment_margin['Customer_Segment']} "
+        f"({pct(low_segment_margin['Profit_Margin'])})</b>."
+    )
 
 c1, c2 = st.columns(2)
 with c1:
@@ -453,39 +725,45 @@ fig.update_layout(title="Net sales and profit by customer segment", barmode="gro
                   xaxis_title="Customer segment", yaxis_title="Amount (INR ₹)", legend_title_text="")
 st.plotly_chart(polish_chart(fig), use_container_width=True)
 
-if not category.empty and not subcategory.empty:
-    top_cat = category.iloc[0]
-    top_sub = subcategory.iloc[-1]
-    low_sub = subcategory.iloc[0]
-    top_segment = segment.iloc[0]
-    low_segment_margin = segment.loc[segment["Profit_Margin"].idxmin()]
-    best_sub_margin = subcategory.loc[subcategory["Profit_Margin"].idxmax()]
-    insight_box(
-        f"<b>Live product and customer mix</b><br>Top category: <b>{top_cat['Category_Clean']}</b> "
-        f"({pct(top_cat['Net_Sales'] / total_sales, 0)} of selected sales). "
-        f"Top subcategory: <b>{top_sub['Category_Clean']} - {top_sub['Subcategory']}</b>; "
-        f"lowest by sales: <b>{low_sub['Category_Clean']} - {low_sub['Subcategory']}</b>. "
-        f"Best subcategory margin: <b>{best_sub_margin['Category_Clean']} - {best_sub_margin['Subcategory']} "
-        f"({pct(best_sub_margin['Profit_Margin'])})</b>. "
-        f"Largest customer segment by sales: <b>{top_segment['Customer_Segment']}</b>; "
-        f"lowest segment margin: <b>{low_segment_margin['Customer_Segment']} "
-        f"({pct(low_segment_margin['Profit_Margin'])})</b>."
-    )
+year_tables(filtered, "Category_Clean", "Category")
 
 # ----------------------------- Q4 -----------------------------
 st.divider()
-st.header("Q4  |  What is the relationship between discounts and profitability?")
-st.markdown('<div class="section-note">Review margin by discount band and inspect the order-level relationship between discount and profit margin.</div>',
-            unsafe_allow_html=True)
+# section_header("Q4", "What is the relationship between discounts and profitability?")
+section_header("Q4", "Discount vs Profitability")
+
 discount = aggregate(filtered, "Discount_Band")
 discount["Discount_Band"] = pd.Categorical(discount["Discount_Band"],
                                              categories=DISCOUNT_BANDS, ordered=True)
 discount = discount.sort_values("Discount_Band")
+
+if len(filtered) >= 3 and filtered["Discount_Pct"].nunique() > 1 and filtered["Profit_Margin"].nunique() > 1:
+    discount_corr = filtered["Discount_Pct"].corr(filtered["Profit_Margin"])
+else:
+    discount_corr = np.nan
+
+if not discount.empty:
+    weakest_discount = discount.loc[discount["Profit_Margin"].idxmin()]
+    strongest_discount = discount.loc[discount["Profit_Margin"].idxmax()]
+    if pd.notna(discount_corr):
+        corr_text = (f"Correlation between order discount and order profit margin: "
+                     f"<b>{discount_corr:.2f}</b>. ")
+    else:
+        corr_text = "Not enough variation in the current selection to calculate correlation. "
+    insight_box(
+        f"<b>Live discount and profitability signal</b><br>{corr_text}"
+        f"The weakest margin is in the <b>{weakest_discount['Discount_Band']}</b> band "
+        f"({pct(weakest_discount['Profit_Margin'])}); the strongest is in the "
+        f"<b>{strongest_discount['Discount_Band']}</b> band "
+        f"({pct(strongest_discount['Profit_Margin'])}). "
+        f"Correlation describes association, not causation."
+    )
+
 c1, c2 = st.columns(2)
 with c1:
     fig = px.bar(discount, x="Discount_Band", y="Profit_Margin",
                  title="Profit margin by discount band",
-                 color="Profit_Margin", color_continuous_scale=["#dc2626", "#f3c969", "#0f9d7a"])
+                 color="Profit_Margin", color_continuous_scale=T["scale"])
     fig.update_layout(xaxis_title="Order discount band", yaxis_title="Profit margin (%)",
                       yaxis_tickformat=".0%", coloraxis_showscale=False)
     st.plotly_chart(polish_chart(fig), use_container_width=True)
@@ -509,36 +787,12 @@ discount_table["Net_Sales"] = discount_table["Net_Sales"].map(money)
 discount_table["Profit"] = discount_table["Profit"].map(money)
 discount_table.columns = ["Discount band", "Orders", "Net sales", "Profit",
                           "Profit margin", "Average order value"]
-st.dataframe(discount_table, use_container_width=True, hide_index=True)
-
-if len(filtered) >= 3 and filtered["Discount_Pct"].nunique() > 1 and filtered["Profit_Margin"].nunique() > 1:
-    discount_corr = filtered["Discount_Pct"].corr(filtered["Profit_Margin"])
-else:
-    discount_corr = np.nan
-if not discount.empty:
-    weakest_discount = discount.loc[discount["Profit_Margin"].idxmin()]
-    strongest_discount = discount.loc[discount["Profit_Margin"].idxmax()]
-    insight_box(
-        f"<b>Live discount and profitability signal</b><br>"
-        f"Correlation between order discount and order profit margin: "
-        f"<b>{discount_corr:.2f}</b>" if pd.notna(discount_corr) else
-        "<b>Live discount and profitability signal</b><br>Not enough variation in the current selection to calculate correlation."
-    )
-    if not discount.empty:
-        st.caption(
-            f"Within the selected data, the weakest margin is in the "
-            f"{weakest_discount['Discount_Band']} band ({pct(weakest_discount['Profit_Margin'])}); "
-            f"the strongest is in the {strongest_discount['Discount_Band']} band "
-            f"({pct(strongest_discount['Profit_Margin'])}). Correlation describes association, not causation."
-        )
+html_table(discount_table)
 
 # ----------------------------- Q5 -----------------------------
 st.divider()
-st.header("Q5  |  Two actions to prioritise")
-st.markdown('<div class="section-note">Recommendations are generated from the currently selected data, not fixed statements.</div>',
-            unsafe_allow_html=True)
-
-recommendations = []
+# section_header("Q5", "Two actions to prioritise")
+section_header("Q5", "Two actions to prioritise")
 
 # Action 1: evaluate a 15% discount guardrail using the selected orders.
 high_discount_orders = filtered[filtered["Discount_Pct"] > .15]
@@ -580,7 +834,6 @@ else:
 
 rec_cols = st.columns(2, border=True)
 with rec_cols[0]:
-    # st.markdown('<div class="rec-card">', unsafe_allow_html=True)
     st.subheader("1 · Set a discount review threshold")
     if len(high_discount_orders):
         st.markdown(
@@ -597,10 +850,8 @@ with rec_cols[0]:
         st.caption("This is a scenario estimate, not a forecast. Pilot with a controlled test and monitor conversion.")
     else:
         st.write("No orders above 15% discount appear in the current filter selection. The threshold is a review trigger, not an automatic pricing rule.")
-    st.markdown('</div>', unsafe_allow_html=True)
 
 with rec_cols[1]:
-    # st.markdown('<div class="rec-card">', unsafe_allow_html=True)
     st.subheader("2 · Improve technology accessory attachment")
     if pd.notna(attach_rate):
         st.markdown(
@@ -616,7 +867,6 @@ with rec_cols[1]:
         st.caption("Test relevant bundles (for example, laptop + mouse/dock) and measure incremental profit, not just units.")
     else:
         st.write("The current selection does not contain enough computer/phone customer records to calculate an accessory attach rate.")
-    st.markdown('</div>', unsafe_allow_html=True)
 
 # ----------------------------- Detail / data quality -----------------------------
 with st.expander("View filtered order-level data"):
@@ -624,8 +874,14 @@ with st.expander("View filtered order-level data"):
                     "Subcategory", "Product_Name", "Customer_Segment",
                     "Quantity", "Gross_Sales", "Discount_Amount", "Net_Sales",
                     "COGS", "Shipping_Cost", "Profit", "Profit_Margin"]
-    st.dataframe(filtered[display_cols].sort_values("Order_Date", ascending=False),
-                 use_container_width=True, hide_index=True)
+    table_rows = filtered[display_cols].sort_values("Order_Date", ascending=False).head(5).copy()
+    table_rows["Order_Date"] = table_rows["Order_Date"].dt.strftime("%d %b %Y")
+    for col in ["Gross_Sales", "Discount_Amount", "Net_Sales", "COGS", "Shipping_Cost", "Profit"]:
+        table_rows[col] = table_rows[col].round(2)
+    table_rows["Profit_Margin"] = table_rows["Profit_Margin"].map(lambda x: pct(x))
+    st.caption(f"Showing the latest {len(table_rows):,} of {len(filtered):,} rows. "
+               "Download the CSV below for the full filtered data.")
+    html_table(table_rows)
     csv_bytes = filtered[display_cols].to_csv(index=False).encode("utf-8")
     st.download_button("Download filtered data as CSV", csv_bytes,
                        file_name="bits_retail_filtered_data.csv", mime="text/csv")
@@ -660,6 +916,6 @@ with st.expander("Data definitions and quality checks"):
             f"{source_quality.get('Discounts outside 0-100%', 0):,}",
         ]
     })
-    st.dataframe(quality, hide_index=True, use_container_width=True)
+    html_table(quality)
 
 st.caption("BITS Retail Dashboard | Built with Streamlit, Pandas and Plotly")
