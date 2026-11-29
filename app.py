@@ -151,6 +151,8 @@ CSS_TEMPLATE = """
     }
     .hero h1 {margin:0; font-size:2rem; color:@hero_h@; padding:0;}
     .hero p {margin:6px 0 6px 0; color:@hero_p@; font-size:.98rem;}
+    .byline {margin-top:10px; display:flex; flex-wrap:wrap; gap:8px 22px; font-size:.85rem; color:@hero_p@;}
+    .byline b {color:@hero_h@; font-weight:650;}
     .pill {display:inline-block; padding:4px 12px; margin:0 8px 0 0; border-radius:999px;
         background:@pill_bg@; border:1px solid @pill_border@; color:@pill_text@; font-size:.76rem; font-weight:600;}
 
@@ -419,6 +421,7 @@ st.markdown("""
 <div class="hero">
   <h1>BITS Retail &nbsp;|&nbsp; Sales &amp; Profitability</h1>
   <p>Retail performance overview, 2024–2026. Insights and charts respond to every filter.</p>
+  <div class="byline"><span>Submitted by: <b>Anjali Garg</b></span><span>Student ID: <b>2026EM1100208</b></span></div>
 </div>
 """, unsafe_allow_html=True)
 #   <span class="pill">📅 2024 – 2026</span><span class="pill">₹ Values in INR</span><span class="pill">⚡ Live insights</span>
