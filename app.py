@@ -302,6 +302,23 @@ def year_tables(frame, dim, dim_label):
         st.markdown(f'<div class="kpi-head">Profit margin by {dim_label.lower()} and year (%)</div>', unsafe_allow_html=True)
         html_table(margin_tbl.reset_index())
 
+def share_summary(frame, dim, dim_label):
+    """Net sales (share), profit (share) and margin for each value of `dim`."""
+    agg = aggregate(frame, dim).sort_values("Net_Sales", ascending=False)
+    total_ns = agg["Net_Sales"].sum()
+    total_pr = agg["Profit"].sum()
+    out = pd.DataFrame({
+        dim_label: agg[dim].astype(str),
+        "Net sales (share)": [
+            f"{money(n)} ({pct(n / total_ns, 0) if total_ns else '—'})" for n in agg["Net_Sales"]
+        ],
+        "Profit (share)": [
+            f"{money(p)} ({pct(p / total_pr, 0) if total_pr else '—'})" for p in agg["Profit"]
+        ],
+        "Margin": agg["Profit_Margin"].map(lambda x: pct(x)),
+    })
+    return out
+
 def insight_box(html):
     st.markdown(f'<div class="insight-card">{html}</div>', unsafe_allow_html=True)
 
@@ -736,6 +753,14 @@ fig.add_bar(x=segment["Customer_Segment"], y=segment["Profit"], name="Profit",
 fig.update_layout(title="Net sales and profit by customer segment", barmode="group",
                   xaxis_title="Customer segment", yaxis_title="Amount (INR ₹)", legend_title_text="")
 st.plotly_chart(polish_chart(fig), use_container_width=True)
+
+s1, s2 = st.columns(2)
+with s1:
+    st.markdown('<div class="kpi-head">Category summary</div>', unsafe_allow_html=True)
+    html_table(share_summary(filtered, "Category_Clean", "Category"))
+with s2:
+    st.markdown('<div class="kpi-head">Customer segment summary</div>', unsafe_allow_html=True)
+    html_table(share_summary(filtered, "Customer_Segment", "Customer segment"))
 
 # year_tables(filtered, "Category_Clean", "Category")
 
