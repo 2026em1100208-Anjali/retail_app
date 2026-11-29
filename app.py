@@ -40,6 +40,7 @@ THEMES = {
         ttl="#eef3fb", kpi_head="#8fa1ba",
         input_bg="#0f1829", input_border="#263756", input_text="#dbe4f0",
         tag_bg="#1e3a66", tag_text="#dbeafe",
+        chip_bg="rgba(34,211,176,.16)", chip_text="#7ef0d6", chip_border="#22d3b0",
         btn_bg="#16243d", btn_text="#dbe4f0", btn_border="#2a3d5f",
         panel="rgba(15,24,41,.72)", table_head="#16243d", table_row="#101a2d", table_alt="#0f1829",
         # chart colours
@@ -67,6 +68,7 @@ THEMES = {
         ttl="#14284a", kpi_head="#64748b",
         input_bg="#ffffff", input_border="#cfd9e8", input_text="#1e2b40",
         tag_bg="#dbe7fb", tag_text="#1e3a8a",
+        chip_bg="#e0f5ef", chip_text="#0b6b55", chip_border="#0f9d7a",
         btn_bg="#ffffff", btn_text="#1e2b40", btn_border="#cfd9e8",
         panel="rgba(255,255,255,.85)", table_head="#eaf0f9", table_row="#ffffff", table_alt="#f6f9fd",
         blue="#2563eb", green="#0f9d7a", orange="#d97706", red="#dc2626",
@@ -120,7 +122,14 @@ CSS_TEMPLATE = """
     .side-sub {font-size:.8rem; color:@side_sub@; margin:-2px 0 10px 0;}
 
     div[data-baseweb="select"] > div {background:@input_bg@; border-radius:9px; border-color:@input_border@; min-height:40px; color:@input_text@;}
-    div[data-baseweb="select"] span[data-baseweb="tag"] {background:@tag_bg@; color:@tag_text@;}
+    div[data-baseweb="select"] span[data-baseweb="tag"] {
+        background:@chip_bg@ !important; color:@chip_text@ !important;
+        border:1px solid @chip_border@; border-radius:6px;
+    }
+    span[data-baseweb="tag"] span {color:@chip_text@ !important;}
+    span[data-baseweb="tag"] svg {fill:@chip_text@;}
+    div[data-baseweb="select"] input::placeholder {color:@muted@ !important; opacity:1;}
+    div[data-baseweb="select"] svg {fill:@input_text@;}
     div[data-baseweb="select"] input, div[data-baseweb="select"] div {color:@input_text@;}
     [data-testid="stDateInput"] input {background:@input_bg@; color:@input_text@;}
     [data-testid="stDateInput"] div[data-baseweb="input"] {background:@input_bg@; border-color:@input_border@; border-radius:9px;}
@@ -327,7 +336,7 @@ def reset_filters():
 @st.cache_data
 def load_data():
 
-    filepath = os.path.join(os.getcwd(), "cleaned_integrated_dataset.csv")
+    filepath = os.path.join(os.getcwd(), "data", "cleaned_integrated_dataset.csv")
     raw = pd.read_csv(filepath)
 
     required = [
