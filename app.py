@@ -734,7 +734,7 @@ fig.update_layout(title="Net sales and profit by customer segment", barmode="gro
                   xaxis_title="Customer segment", yaxis_title="Amount (INR ₹)", legend_title_text="")
 st.plotly_chart(polish_chart(fig), use_container_width=True)
 
-year_tables(filtered, "Category_Clean", "Category")
+# year_tables(filtered, "Category_Clean", "Category")
 
 # ----------------------------- Q4 -----------------------------
 st.divider()
