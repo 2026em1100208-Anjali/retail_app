@@ -420,7 +420,7 @@ def load_data():
 st.markdown("""
 <div class="hero">
   <h1>BITS Retail &nbsp;|&nbsp; Sales &amp; Profitability</h1>
-  <p>Retail performance overview, 2024–2026. Insights and charts respond to every filter.</p>
+  <p>Retail performance overview, 2024 - 2026. Insights and charts respond to every filter.</p>
   <div class="byline"><span>Submitted by: <b>Anjali Garg</b></span><span>Student ID: <b>2026EM1100208</b></span></div>
 </div>
 """, unsafe_allow_html=True)
